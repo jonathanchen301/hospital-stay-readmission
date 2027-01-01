@@ -116,6 +116,25 @@ def _elementwise(
     return _result_node(forward(left._data, right._data), (left, right), backward)
 
 
+def _stable_sigmoid(data: np.ndarray) -> np.ndarray:
+    return np.exp(np.minimum(data, 0.0)) / (1.0 + np.exp(-np.abs(data)))
+
+
+def _stable_softplus(data: np.ndarray) -> np.ndarray:
+    return np.maximum(data, 0.0) + np.log1p(np.exp(-np.abs(data)))
+
+
+def _unary(
+    operand: Value,
+    data: np.ndarray,
+    derivative: Callable[[], np.ndarray],
+) -> Value:
+    def backward(grad: np.ndarray) -> None:
+        _accumulate(operand, grad * derivative())
+
+    return _result_node(data, (operand,), backward)
+
+
 def _require_matmul_shapes(left: Value, right: Value) -> None:
     if left._data.ndim not in (1, 2) or right._data.ndim != 1:
         raise ValueError(
@@ -235,6 +254,22 @@ class Value:
 
     def mean(self) -> Value:
         return self.sum() * (1.0 / self._data.size)
+
+    def exp(self) -> Value:
+        forwarded = np.exp(self._data)
+        return _unary(self, forwarded, lambda: forwarded)
+
+    def log(self) -> Value:
+        source = self
+        return _unary(source, np.log(source._data), lambda: 1.0 / source._data)
+
+    def sigmoid(self) -> Value:
+        forwarded = _stable_sigmoid(self._data)
+        return _unary(self, forwarded, lambda: forwarded * (1.0 - forwarded))
+
+    def softplus(self) -> Value:
+        data = self._data
+        return _unary(self, _stable_softplus(data), lambda: _stable_sigmoid(data))
 
     __radd__ = __add__
     __rmul__ = __mul__
