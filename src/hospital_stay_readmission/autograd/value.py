@@ -50,7 +50,7 @@ def _as_operand(other: object) -> Value:
             return Value(other, requires_grad=False)
         raise TypeError(f"raw array operand is not allowed; {_WRAP_HINT}")
     if other is None or isinstance(other, (str, complex)):
-        return Value(other, requires_grad=False)
+        raise TypeError(f"cannot use {type(other).__name__} as an operand")
     if np.asarray(other).ndim != 0:
         raise TypeError(f"raw non-scalar operand is not allowed; {_WRAP_HINT}")
     return Value(other, requires_grad=False)
@@ -131,13 +131,7 @@ class Value:
     __slots__ = ("_data", "_grad", "_parents", "_backward")
     __array_ufunc__ = None
 
-    def __init__(
-        self,
-        data: object,
-        *,
-        requires_grad: bool = True,
-        _parents: tuple[Value, ...] | list[Value] = (),
-    ) -> None:
+    def __init__(self, data: object, *, requires_grad: bool = True, _parents: tuple[Value, ...] | list[Value] = ()) -> None:
         array = _as_float64(data)
         if array.ndim > 2:
             raise ValueError(

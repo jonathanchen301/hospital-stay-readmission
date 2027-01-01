@@ -463,6 +463,31 @@ def test_raw_operands_raise_type_error_on_both_sides(raw):
 
 
 @pytest.mark.parametrize(
+    "raw, type_name",
+    [
+        (None, "NoneType"),
+        ("label", "str"),
+        (1 + 2j, "complex"),
+    ],
+)
+def test_invalid_scalar_operands_name_the_rejected_type(raw, type_name):
+    vector = Value([3.5, 4.5, 5.5])
+    pattern = f"cannot use {type_name} as an operand"
+    with pytest.raises(TypeError, match=pattern):
+        vector + raw
+    with pytest.raises(TypeError, match=pattern):
+        raw + vector
+    with pytest.raises(TypeError, match=pattern):
+        vector * raw
+    with pytest.raises(TypeError, match=pattern):
+        raw * vector
+    with pytest.raises(TypeError, match=pattern):
+        vector - raw
+    with pytest.raises(TypeError, match=pattern):
+        raw - vector
+
+
+@pytest.mark.parametrize(
     "expression",
     [
         lambda v: v @ np.array([3.5, 4.5, 5.5]),
