@@ -43,10 +43,16 @@ def _assign_buffer(buffer: np.ndarray, value: object) -> None:
 def _as_operand(other: object) -> Value:
     if isinstance(other, Value):
         return other
-    if isinstance(other, (list, tuple)):
-        raise TypeError(f"raw list operand is not allowed; {_WRAP_HINT}")
-    if isinstance(other, np.ndarray) and other.ndim != 0:
+    if isinstance(other, _NUMERIC_SCALAR_TYPES):
+        return Value(other, requires_grad=False)
+    if isinstance(other, np.ndarray):
+        if other.ndim == 0:
+            return Value(other, requires_grad=False)
         raise TypeError(f"raw array operand is not allowed; {_WRAP_HINT}")
+    if other is None or isinstance(other, (str, complex)):
+        return Value(other, requires_grad=False)
+    if np.asarray(other).ndim != 0:
+        raise TypeError(f"raw non-scalar operand is not allowed; {_WRAP_HINT}")
     return Value(other, requires_grad=False)
 
 

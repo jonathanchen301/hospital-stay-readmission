@@ -1,5 +1,6 @@
 import gc
 import weakref
+from array import array
 
 import numpy as np
 import pytest
@@ -78,6 +79,7 @@ def test_mul_forward_matches_numpy(left_data, right_data, expected, shape):
         (lambda v: np.float64(2.5) * v, [8.75, 11.25, 13.75]),
         (lambda v: np.int64(3) + v, [6.5, 7.5, 8.5]),
         (lambda v: np.array(2.5) * v, [8.75, 11.25, 13.75]),
+        (lambda v: memoryview(np.array(2.5)) * v, [8.75, 11.25, 13.75]),
     ],
 )
 def test_scalar_constants_wrap_as_untracked(expression, expected):
@@ -434,7 +436,11 @@ def test_matmul_rejected_shapes_raise(left_data, right_data):
     "raw",
     [
         [3.5, 4.5, 5.5],
+        (3.5, 4.5, 5.5),
         np.array([3.5, 4.5, 5.5]),
+        range(3, 6),
+        array("d", [3.5, 4.5, 5.5]),
+        memoryview(np.array([3.5, 4.5, 5.5])),
         "label",
         None,
         1 + 2j,
@@ -451,7 +457,7 @@ def test_raw_operands_raise_type_error_on_both_sides(raw):
             operator(vector, raw)
         with pytest.raises(TypeError) as right_error:
             operator(raw, vector)
-        if isinstance(raw, (list, np.ndarray)):
+        if not isinstance(raw, (str, type(None), complex)):
             assert "requires_grad=False" in str(left_error.value)
             assert "requires_grad=False" in str(right_error.value)
 
