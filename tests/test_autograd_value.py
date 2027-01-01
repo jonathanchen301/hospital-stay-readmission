@@ -11,6 +11,23 @@ def test_requires_grad_defaults_to_true():
     np.testing.assert_array_equal(value.grad, np.zeros(3))
 
 
+def test_python_integers_outside_fixed_width_become_float64():
+    scalar = Value(2**64)
+    assert scalar.shape == ()
+    assert scalar.data.dtype == np.float64
+    assert scalar.item() == float(2**64)
+
+    vector = Value([2**64, -(2**63) - 1])
+    assert vector.shape == (2,)
+    np.testing.assert_array_equal(
+        vector.data, [float(2**64), float(-(2**63) - 1)]
+    )
+
+    tracked = Value([1.0, 2.0])
+    tracked.data = [2**64, 3]
+    np.testing.assert_array_equal(tracked.data, [float(2**64), 3.0])
+
+
 def test_python_and_numpy_scalars_become_rank_zero_float64():
     cases = (
         (1.5, 1.5),
@@ -98,6 +115,8 @@ def test_none_and_string_report_the_input_type():
         [1, "two"],
         1 + 2j,
         object(),
+        [1, None],
+        np.array(["1.5"], dtype=object),
         Value(1.0),
         [Value(1.0), Value(2.0)],
     ],

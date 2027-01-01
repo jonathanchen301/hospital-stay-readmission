@@ -5,6 +5,14 @@ from __future__ import annotations
 import numpy as np
 
 _NUMERIC_KINDS = frozenset("biuf")
+_NUMERIC_SCALAR_TYPES = (bool, int, float, np.bool_, np.integer, np.floating)
+
+
+def _object_array_as_float64(array: np.ndarray) -> np.ndarray:
+    for item in array.reshape(-1):
+        if not isinstance(item, _NUMERIC_SCALAR_TYPES):
+            raise TypeError(f"unsupported dtype {array.dtype}")
+    return np.array(array, dtype=np.float64, copy=True)
 
 
 def _as_float64(data: object) -> np.ndarray:
@@ -13,6 +21,8 @@ def _as_float64(data: object) -> np.ndarray:
     if data is None or isinstance(data, str):
         raise TypeError(f"cannot convert {type(data).__name__} to a numeric array")
     array = np.asarray(data)
+    if array.dtype.kind == "O":
+        return _object_array_as_float64(array)
     if array.dtype.kind not in _NUMERIC_KINDS:
         raise TypeError(f"unsupported dtype {array.dtype}")
     return np.array(array, dtype=np.float64, copy=True)
