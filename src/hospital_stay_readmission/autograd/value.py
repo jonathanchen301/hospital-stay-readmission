@@ -81,7 +81,7 @@ class Value:
             raise ValueError(
                 f"item() requires a single element, got shape {self._data.shape}"
             )
-        return float(self._data.reshape(-1)[0])
+        return float(self._data.item())
 
     def zero_grad(self) -> None:
         if self._grad is not None:

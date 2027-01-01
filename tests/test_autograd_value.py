@@ -4,6 +4,13 @@ import pytest
 from hospital_stay_readmission.autograd import Value
 
 
+def test_requires_grad_defaults_to_true():
+    value = Value([1.0, 2.0, 3.0])
+    assert value.requires_grad is True
+    assert value.grad is not None
+    np.testing.assert_array_equal(value.grad, np.zeros(3))
+
+
 def test_python_and_numpy_scalars_become_rank_zero_float64():
     cases = (
         (1.5, 1.5),
@@ -69,6 +76,18 @@ def test_constructor_and_data_assignment_copy():
     replacement[1] = 0.0
     np.testing.assert_array_equal(value.data, [4.0, 5.0, 6.0])
     np.testing.assert_array_equal(source, [99.0, 2.0, 3.0])
+
+
+def test_none_and_string_report_the_input_type():
+    with pytest.raises(TypeError, match="NoneType"):
+        Value(None)
+    with pytest.raises(TypeError, match="str"):
+        Value("label")
+    tracked = Value([1.0, 2.0])
+    with pytest.raises(TypeError, match="NoneType"):
+        tracked.data = None
+    with pytest.raises(TypeError, match="str"):
+        tracked.grad = "nope"
 
 
 @pytest.mark.parametrize(
